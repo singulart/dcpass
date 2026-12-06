@@ -2609,6 +2609,50 @@
       "type": "io.argorand.poc.dcpass.security.package-info"
     },
     {
+      "type": "io.argorand.poc.dcpass.service.CatalogQueryService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": ["org.springframework.jdbc.core.JdbcTemplate"]
+        },
+        {
+          "name": "searchAgencies",
+          "parameterTypes": ["java.lang.String"]
+        },
+        {
+          "name": "searchSuppliers",
+          "parameterTypes": ["java.lang.String"]
+        }
+      ]
+    },
+    {
+      "type": "io.argorand.poc.dcpass.service.CatalogQueryService$$SpringCGLIB$$0"
+    },
+    {
+      "type": "io.argorand.poc.dcpass.service.CatalogRefreshService",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": ["org.springframework.jdbc.core.JdbcTemplate"]
+        },
+        {
+          "name": "refreshOnSchedule",
+          "parameterTypes": []
+        },
+        {
+          "name": "refreshOnStartup",
+          "parameterTypes": []
+        },
+        {
+          "name": "requestRefresh",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "io.argorand.poc.dcpass.service.CatalogRefreshService$$SpringCGLIB$$0"
+    },
+    {
       "type": "io.argorand.poc.dcpass.service.ContractPaymentSummaryService",
       "methods": [
         {
@@ -2700,7 +2744,8 @@
           "parameterTypes": [
             "io.argorand.poc.dcpass.repository.PassContractRepository",
             "io.argorand.poc.dcpass.service.mapper.PassContractMapper",
-            "io.argorand.poc.dcpass.service.PassContractQueryService"
+            "io.argorand.poc.dcpass.service.PassContractQueryService",
+            "io.argorand.poc.dcpass.service.CatalogRefreshService"
           ]
         },
         {
@@ -2750,7 +2795,8 @@
           "name": "<init>",
           "parameterTypes": [
             "io.argorand.poc.dcpass.repository.PassPaymentRepository",
-            "io.argorand.poc.dcpass.service.mapper.PassPaymentMapper"
+            "io.argorand.poc.dcpass.service.mapper.PassPaymentMapper",
+            "io.argorand.poc.dcpass.service.CatalogRefreshService"
           ]
         },
         {
@@ -2816,7 +2862,8 @@
           "name": "<init>",
           "parameterTypes": [
             "io.argorand.poc.dcpass.repository.PurchaseOrderRepository",
-            "io.argorand.poc.dcpass.service.mapper.PurchaseOrderMapper"
+            "io.argorand.poc.dcpass.service.mapper.PurchaseOrderMapper",
+            "io.argorand.poc.dcpass.service.CatalogRefreshService"
           ]
         },
         {
@@ -3499,6 +3546,23 @@
         {
           "name": "setLogin",
           "parameterTypes": ["java.lang.String"]
+        }
+      ]
+    },
+    {
+      "type": "io.argorand.poc.dcpass.service.dto.AgencySuggestionDTO",
+      "methods": [
+        {
+          "name": "getAcronym",
+          "parameterTypes": []
+        },
+        {
+          "name": "getCode",
+          "parameterTypes": []
+        },
+        {
+          "name": "getName",
+          "parameterTypes": []
         }
       ]
     },
@@ -4483,6 +4547,26 @@
     },
     {
       "type": "io.argorand.poc.dcpass.web.rest.AuthorityResource$$SpringCGLIB$$0"
+    },
+    {
+      "type": "io.argorand.poc.dcpass.web.rest.CatalogResource",
+      "methods": [
+        {
+          "name": "<init>",
+          "parameterTypes": ["io.argorand.poc.dcpass.service.CatalogQueryService"]
+        },
+        {
+          "name": "searchAgencies",
+          "parameterTypes": ["java.lang.String"]
+        },
+        {
+          "name": "searchSuppliers",
+          "parameterTypes": ["java.lang.String"]
+        }
+      ]
+    },
+    {
+      "type": "io.argorand.poc.dcpass.web.rest.CatalogResource$$SpringCGLIB$$0"
     },
     {
       "type": "io.argorand.poc.dcpass.web.rest.Fy2026ReportResource",
@@ -7464,6 +7548,9 @@
       "type": "java.lang.Record"
     },
     {
+      "type": "java.lang.Runnable"
+    },
+    {
       "type": "java.lang.RuntimeException"
     },
     {
@@ -7959,7 +8046,13 @@
       "type": "java.sql.NClob"
     },
     {
+      "type": "java.sql.ResultSet"
+    },
+    {
       "type": "java.sql.SQLException"
+    },
+    {
+      "type": "java.sql.Statement"
     },
     {
       "type": "java.sql.Statement[]"
@@ -8310,6 +8403,12 @@
       "type": "java.util.concurrent.Executor"
     },
     {
+      "type": "java.util.concurrent.ExecutorService"
+    },
+    {
+      "type": "java.util.concurrent.Executors"
+    },
+    {
       "type": "java.util.concurrent.ForkJoinPool",
       "methods": [
         {
@@ -8326,6 +8425,9 @@
     },
     {
       "type": "java.util.concurrent.ThreadPerTaskExecutor"
+    },
+    {
+      "type": "java.util.concurrent.atomic.AtomicBoolean"
     },
     {
       "type": "java.util.function.BiConsumer"
@@ -10475,7 +10577,7 @@
       "methods": [
         {
           "name": "setOnFail",
-          "parameterTypes": ["java.lang.String"]
+          "parameterTypes": ["liquibase.precondition.core.PreconditionContainer$FailOption"]
         }
       ]
     },
@@ -19119,6 +19221,9 @@
       ]
     },
     {
+      "type": "org.springframework.boot.context.event.ApplicationReadyEvent"
+    },
+    {
       "type": "org.springframework.boot.context.event.EventPublishingRunListener",
       "methods": [
         {
@@ -26463,6 +26568,9 @@
       "type": "org.springframework.jdbc.core.JdbcTemplate"
     },
     {
+      "type": "org.springframework.jdbc.core.RowMapper"
+    },
+    {
       "type": "org.springframework.jdbc.core.namedparam.NamedParameterJdbcOperations"
     },
     {
@@ -26726,6 +26834,9 @@
           "parameterTypes": []
         }
       ]
+    },
+    {
+      "type": "org.springframework.scheduling.annotation.Scheduled"
     },
     {
       "type": "org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor"
@@ -27793,6 +27904,12 @@
     },
     {
       "type": "org.springframework.transaction.support.TransactionOperations"
+    },
+    {
+      "type": "org.springframework.transaction.support.TransactionSynchronization"
+    },
+    {
+      "type": "org.springframework.transaction.support.TransactionSynchronizationManager"
     },
     {
       "type": "org.springframework.transaction.support.TransactionTemplate"
