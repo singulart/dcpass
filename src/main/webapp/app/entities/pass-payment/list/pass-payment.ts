@@ -16,7 +16,14 @@ import { ITEMS_PER_PAGE, PAGE_HEADER, TOTAL_COUNT_RESPONSE_HEADER } from 'app/co
 import { Alert } from 'app/shared/alert/alert';
 import { AlertError } from 'app/shared/alert/alert-error';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
+import { CatalogLookupService } from 'app/shared/catalog/catalog-lookup.service';
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
+import {
+  MultiSelectTypeahead,
+  TypeaheadOption,
+  readRepeatedQueryParam,
+  restoreTypeaheadSelections,
+} from 'app/shared/multi-select-typeahead/multi-select-typeahead';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { PassPaymentDeleteDialog } from '../delete/pass-payment-delete-dialog';
@@ -39,6 +46,7 @@ import { EntityArrayResponseType, PassPaymentService } from '../service/pass-pay
     CurrencyPipe,
     Filter,
     ItemCount,
+    MultiSelectTypeahead,
   ],
 })
 export class PassPayment implements OnInit {
@@ -53,6 +61,8 @@ export class PassPayment implements OnInit {
   advancedSearchCollapsed = true;
   paymentDateFrom: dayjs.Dayjs | null = null;
   paymentDateTo: dayjs.Dayjs | null = null;
+  selectedAgencies: TypeaheadOption[] = [];
+  selectedSuppliers: TypeaheadOption[] = [];
 
   itemsPerPage = signal(ITEMS_PER_PAGE);
   totalItems = signal(0);
@@ -65,6 +75,10 @@ export class PassPayment implements OnInit {
   protected readonly sortService = inject(SortService);
   protected readonly googleAnalytics = inject(GoogleAnalyticsService);
   protected modalService = inject(NgbModal);
+  private readonly catalogLookup = inject(CatalogLookupService);
+
+  readonly searchAgencies = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchAgencies(term);
+  readonly searchSuppliers = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchSuppliers(term);
 
   trackId = (item: IPassPayment): number => this.passPaymentService.getPassPaymentIdentifier(item);
 
@@ -141,8 +155,10 @@ export class PassPayment implements OnInit {
     const paymentDateToParam = params.get('paymentDate.lessThanOrEqual');
     this.paymentDateFrom = paymentDateFromParam && dayjs(paymentDateFromParam).isValid() ? dayjs(paymentDateFromParam) : null;
     this.paymentDateTo = paymentDateToParam && dayjs(paymentDateToParam).isValid() ? dayjs(paymentDateToParam) : null;
+    this.selectedAgencies = restoreTypeaheadSelections(params, 'agencyAcronym.in', this.selectedAgencies);
+    this.selectedSuppliers = restoreTypeaheadSelections(params, 'supplierName.in', this.selectedSuppliers);
 
-    if (this.paymentDateFrom || this.paymentDateTo) {
+    if (this.paymentDateFrom || this.paymentDateTo || this.selectedAgencies.length > 0 || this.selectedSuppliers.length > 0) {
       this.advancedSearchCollapsed = false;
     }
   }
@@ -189,6 +205,14 @@ export class PassPayment implements OnInit {
         queryObject['paymentDate.lessThanOrEqual'] = paymentDateTo.endOf('day').toJSON();
       }
     }
+    const agencyAcronyms = readRepeatedQueryParam(params, 'agencyAcronym.in');
+    if (agencyAcronyms.length > 0) {
+      queryObject['agencyAcronym.in'] = agencyAcronyms;
+    }
+    const suppliers = readRepeatedQueryParam(params, 'supplierName.in');
+    if (suppliers.length > 0) {
+      queryObject['supplierName.in'] = suppliers;
+    }
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
@@ -215,6 +239,7 @@ export class PassPayment implements OnInit {
         queryParamsObj['paymentDate.lessThanOrEqual'] = this.paymentDateTo.endOf('day').toJSON();
       }
     }
+    Object.assign(queryParamsObj, this.catalogQueryParams());
 
     if (filterOptions) {
       for (const filterOption of filterOptions) {
@@ -226,5 +251,18 @@ export class PassPayment implements OnInit {
       relativeTo: this.activatedRoute,
       queryParams: queryParamsObj,
     });
+  }
+
+  private catalogQueryParams(): Record<string, string[]> {
+    const params: Record<string, string[]> = {};
+    const agencies = this.selectedAgencies.map(option => option.value);
+    const suppliers = this.selectedSuppliers.map(option => option.value);
+    if (agencies.length > 0) {
+      params['agencyAcronym.in'] = agencies;
+    }
+    if (suppliers.length > 0) {
+      params['supplierName.in'] = suppliers;
+    }
+    return params;
   }
 }

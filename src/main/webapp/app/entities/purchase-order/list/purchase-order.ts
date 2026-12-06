@@ -16,7 +16,14 @@ import { ITEMS_PER_PAGE, PAGE_HEADER, TOTAL_COUNT_RESPONSE_HEADER } from 'app/co
 import { Alert } from 'app/shared/alert/alert';
 import { AlertError } from 'app/shared/alert/alert-error';
 import { FormatMediumDatetimePipe } from 'app/shared/date';
+import { CatalogLookupService } from 'app/shared/catalog/catalog-lookup.service';
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
+import {
+  MultiSelectTypeahead,
+  TypeaheadOption,
+  readRepeatedQueryParam,
+  restoreTypeaheadSelections,
+} from 'app/shared/multi-select-typeahead/multi-select-typeahead';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { PurchaseOrderDeleteDialog } from '../delete/purchase-order-delete-dialog';
@@ -39,6 +46,7 @@ import { EntityArrayResponseType, PurchaseOrderService } from '../service/purcha
     CurrencyPipe,
     Filter,
     ItemCount,
+    MultiSelectTypeahead,
   ],
 })
 export class PurchaseOrder implements OnInit {
@@ -53,6 +61,8 @@ export class PurchaseOrder implements OnInit {
   advancedSearchCollapsed = true;
   orderedDateFrom: dayjs.Dayjs | null = null;
   orderedDateTo: dayjs.Dayjs | null = null;
+  selectedAgencies: TypeaheadOption[] = [];
+  selectedSuppliers: TypeaheadOption[] = [];
 
   itemsPerPage = signal(ITEMS_PER_PAGE);
   totalItems = signal(0);
@@ -65,6 +75,10 @@ export class PurchaseOrder implements OnInit {
   protected readonly sortService = inject(SortService);
   protected readonly googleAnalytics = inject(GoogleAnalyticsService);
   protected modalService = inject(NgbModal);
+  private readonly catalogLookup = inject(CatalogLookupService);
+
+  readonly searchAgencies = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchAgencies(term);
+  readonly searchSuppliers = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchSuppliers(term);
 
   trackId = (item: IPurchaseOrder): number => this.purchaseOrderService.getPurchaseOrderIdentifier(item);
 
@@ -152,8 +166,10 @@ export class PurchaseOrder implements OnInit {
     const orderedDateToParam = params.get('orderedDate.lessThanOrEqual');
     this.orderedDateFrom = orderedDateFromParam && dayjs(orderedDateFromParam).isValid() ? dayjs(orderedDateFromParam) : null;
     this.orderedDateTo = orderedDateToParam && dayjs(orderedDateToParam).isValid() ? dayjs(orderedDateToParam) : null;
+    this.selectedAgencies = restoreTypeaheadSelections(params, 'agencyAcronym.in', this.selectedAgencies);
+    this.selectedSuppliers = restoreTypeaheadSelections(params, 'supplier.in', this.selectedSuppliers);
 
-    if (this.orderedDateFrom || this.orderedDateTo) {
+    if (this.orderedDateFrom || this.orderedDateTo || this.selectedAgencies.length > 0 || this.selectedSuppliers.length > 0) {
       this.advancedSearchCollapsed = false;
     }
   }
@@ -200,6 +216,14 @@ export class PurchaseOrder implements OnInit {
         queryObject['orderedDate.lessThanOrEqual'] = orderedDateTo.endOf('day').toJSON();
       }
     }
+    const agencyAcronyms = readRepeatedQueryParam(params, 'agencyAcronym.in');
+    if (agencyAcronyms.length > 0) {
+      queryObject['agencyAcronym.in'] = agencyAcronyms;
+    }
+    const suppliers = readRepeatedQueryParam(params, 'supplier.in');
+    if (suppliers.length > 0) {
+      queryObject['supplier.in'] = suppliers;
+    }
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
@@ -226,6 +250,7 @@ export class PurchaseOrder implements OnInit {
         queryParamsObj['orderedDate.lessThanOrEqual'] = this.orderedDateTo.endOf('day').toJSON();
       }
     }
+    Object.assign(queryParamsObj, this.catalogQueryParams());
 
     if (filterOptions) {
       for (const filterOption of filterOptions) {
@@ -237,5 +262,18 @@ export class PurchaseOrder implements OnInit {
       relativeTo: this.activatedRoute,
       queryParams: queryParamsObj,
     });
+  }
+
+  private catalogQueryParams(): Record<string, string[]> {
+    const params: Record<string, string[]> = {};
+    const agencies = this.selectedAgencies.map(option => option.value);
+    const suppliers = this.selectedSuppliers.map(option => option.value);
+    if (agencies.length > 0) {
+      params['agencyAcronym.in'] = agencies;
+    }
+    if (suppliers.length > 0) {
+      params['supplier.in'] = suppliers;
+    }
+    return params;
   }
 }

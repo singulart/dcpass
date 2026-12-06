@@ -23,9 +23,16 @@ public class PassPaymentService {
 
     private final PassPaymentMapper passPaymentMapper;
 
-    public PassPaymentService(PassPaymentRepository passPaymentRepository, PassPaymentMapper passPaymentMapper) {
+    private final CatalogRefreshService catalogRefreshService;
+
+    public PassPaymentService(
+        PassPaymentRepository passPaymentRepository,
+        PassPaymentMapper passPaymentMapper,
+        CatalogRefreshService catalogRefreshService
+    ) {
         this.passPaymentRepository = passPaymentRepository;
         this.passPaymentMapper = passPaymentMapper;
+        this.catalogRefreshService = catalogRefreshService;
     }
 
     /**
@@ -38,6 +45,7 @@ public class PassPaymentService {
         LOG.debug("Request to save PassPayment : {}", passPaymentDTO);
         PassPayment passPayment = passPaymentMapper.toEntity(passPaymentDTO);
         passPayment = passPaymentRepository.save(passPayment);
+        catalogRefreshService.requestRefresh();
         return passPaymentMapper.toDto(passPayment);
     }
 
@@ -51,6 +59,7 @@ public class PassPaymentService {
         LOG.debug("Request to update PassPayment : {}", passPaymentDTO);
         PassPayment passPayment = passPaymentMapper.toEntity(passPaymentDTO);
         passPayment = passPaymentRepository.save(passPayment);
+        catalogRefreshService.requestRefresh();
         return passPaymentMapper.toDto(passPayment);
     }
 
@@ -74,5 +83,6 @@ public class PassPaymentService {
     public void delete(Long id) {
         LOG.debug("Request to delete PassPayment : {}", id);
         passPaymentRepository.deleteById(id);
+        catalogRefreshService.requestRefresh();
     }
 }

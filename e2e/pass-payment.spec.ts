@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { expectTypeaheadOption, selectTypeaheadOption, waitForEntityListResponse } from './helpers/advanced-search';
 import { loginViaUI, USERS } from './helpers/auth';
 import {
   PAYMENT_STRING_FIELDS,
@@ -140,6 +141,51 @@ test.describe('PASS Payments', () => {
     await expect(page.getByTestId('passPaymentDetailsHeading')).toBeVisible();
     await expect(page.getByText(marker.invoiceNumber)).toBeVisible();
     await expect(page.getByText(marker.voucherNumber)).toBeVisible();
+  });
+
+  test('advanced search filters by agency name, acronym, or code', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/pass-payment');
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyName.slice(4), match.agencyAcronym);
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyAcronym, match.agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', match.agencyCode, match.agencyAcronym);
+
+    const listResponse = waitForEntityListResponse(page, '/api/pass-payments');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page).toHaveURL(new RegExp(`agencyAcronym\\.in=${match.agencyAcronym}`));
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.paymentNumber })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.paymentNumber })).toHaveCount(0);
+  });
+
+  test('advanced search filters by multiple agencies', async ({ page }) => {
+    await page.goto('/pass-payment');
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[0].agencyAcronym, seeded[0].agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[1].agencyAcronym, seeded[1].agencyAcronym);
+
+    const listResponse = waitForEntityListResponse(page, '/api/pass-payments');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[0].paymentNumber })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[1].paymentNumber })).toBeVisible();
+  });
+
+  test('advanced search filters by supplier', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/pass-payment');
+    await selectTypeaheadOption(page, 'supplierFilter', match.supplierName.slice(4), match.supplierName);
+
+    const listResponse = waitForEntityListResponse(page, '/api/pass-payments');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    expect(new URL(page.url()).searchParams.getAll('supplierName.in')).toContain(match.supplierName);
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.paymentNumber })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.paymentNumber })).toHaveCount(0);
   });
 
   test('advanced search validates inverted payment date ranges', async ({ page }) => {

@@ -23,9 +23,16 @@ public class PurchaseOrderService {
 
     private final PurchaseOrderMapper purchaseOrderMapper;
 
-    public PurchaseOrderService(PurchaseOrderRepository purchaseOrderRepository, PurchaseOrderMapper purchaseOrderMapper) {
+    private final CatalogRefreshService catalogRefreshService;
+
+    public PurchaseOrderService(
+        PurchaseOrderRepository purchaseOrderRepository,
+        PurchaseOrderMapper purchaseOrderMapper,
+        CatalogRefreshService catalogRefreshService
+    ) {
         this.purchaseOrderRepository = purchaseOrderRepository;
         this.purchaseOrderMapper = purchaseOrderMapper;
+        this.catalogRefreshService = catalogRefreshService;
     }
 
     /**
@@ -38,6 +45,7 @@ public class PurchaseOrderService {
         LOG.debug("Request to save PurchaseOrder : {}", purchaseOrderDTO);
         PurchaseOrder purchaseOrder = purchaseOrderMapper.toEntity(purchaseOrderDTO);
         purchaseOrder = purchaseOrderRepository.save(purchaseOrder);
+        catalogRefreshService.requestRefresh();
         return purchaseOrderMapper.toDto(purchaseOrder);
     }
 
@@ -51,6 +59,7 @@ public class PurchaseOrderService {
         LOG.debug("Request to update PurchaseOrder : {}", purchaseOrderDTO);
         PurchaseOrder purchaseOrder = purchaseOrderMapper.toEntity(purchaseOrderDTO);
         purchaseOrder = purchaseOrderRepository.save(purchaseOrder);
+        catalogRefreshService.requestRefresh();
         return purchaseOrderMapper.toDto(purchaseOrder);
     }
 
@@ -74,5 +83,6 @@ public class PurchaseOrderService {
     public void delete(Long id) {
         LOG.debug("Request to delete PurchaseOrder : {}", id);
         purchaseOrderRepository.deleteById(id);
+        catalogRefreshService.requestRefresh();
     }
 }

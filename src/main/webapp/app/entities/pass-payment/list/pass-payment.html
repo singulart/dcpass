@@ -55,6 +55,26 @@
     </button>
     <div [ngbCollapse]="advancedSearchCollapsed" id="advancedSearchPanel" class="mt-2">
       <div class="card card-body bg-light">
+        <div class="row g-2 mb-2">
+          <div class="col-md-4">
+            <jhi-multi-select-typeahead
+              label="Agency"
+              placeholder="Name, acronym, or code"
+              dataCyPrefix="agencyFilter"
+              [search]="searchAgencies"
+              [(selected)]="selectedAgencies"
+            />
+          </div>
+          <div class="col-md-4">
+            <jhi-multi-select-typeahead
+              label="Supplier"
+              placeholder="Supplier name"
+              dataCyPrefix="supplierFilter"
+              [search]="searchSuppliers"
+              [(selected)]="selectedSuppliers"
+            />
+          </div>
+        </div>
         <div class="row g-2">
           <div class="col-md-4">
             <label class="form-label small mb-0" for="paymentDateFrom">Payment Date From</label>

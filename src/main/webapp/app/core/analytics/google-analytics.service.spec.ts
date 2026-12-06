@@ -102,6 +102,20 @@ describe('GoogleAnalyticsService', () => {
     expect(typeof analyticsWindow.gtag).toBe('function');
   });
 
+  it('should queue gtag commands as Arguments objects', () => {
+    delete analyticsWindow.gtag;
+
+    service.init();
+
+    const queued = analyticsWindow.dataLayer ?? [];
+    expect(queued).toHaveLength(2);
+    for (const entry of queued) {
+      expect(Object.prototype.toString.call(entry)).toBe('[object Arguments]');
+      expect(Array.isArray(entry)).toBe(false);
+    }
+    expect(Array.from(queued[1] as ArrayLike<unknown>)).toEqual(['config', GA_MEASUREMENT_ID, { send_page_view: false }]);
+  });
+
   it('should not inject gtag when DEBUG_INFO_ENABLED', () => {
     (environment as { DEBUG_INFO_ENABLED: boolean }).DEBUG_INFO_ENABLED = true;
 

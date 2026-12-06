@@ -17,7 +17,13 @@ import { ITEMS_PER_PAGE, PAGE_HEADER, TOTAL_COUNT_RESPONSE_HEADER } from 'app/co
 import { Alert } from 'app/shared/alert/alert';
 import { AlertError } from 'app/shared/alert/alert-error';
 import { FormatMediumDatePipe, FormatMediumDatetimePipe } from 'app/shared/date';
+import { CatalogLookupService } from 'app/shared/catalog/catalog-lookup.service';
 import { Filter, FilterOptions, IFilterOption, IFilterOptions } from 'app/shared/filter';
+import {
+  MultiSelectTypeahead,
+  TypeaheadOption,
+  restoreTypeaheadSelections,
+} from 'app/shared/multi-select-typeahead/multi-select-typeahead';
 import { ItemCount } from 'app/shared/pagination';
 import { SortByDirective, SortDirective, SortService, type SortState, sortStateSignal } from 'app/shared/sort';
 import { PassContractDeleteDialog } from '../delete/pass-contract-delete-dialog';
@@ -41,6 +47,7 @@ import { EntityArrayResponseType, PassContractService } from '../service/pass-co
     CurrencyPipe,
     Filter,
     ItemCount,
+    MultiSelectTypeahead,
   ],
 })
 export class PassContract implements OnInit {
@@ -59,6 +66,8 @@ export class PassContract implements OnInit {
   startDateTo: dayjs.Dayjs | null = null;
   endDateFrom: dayjs.Dayjs | null = null;
   endDateTo: dayjs.Dayjs | null = null;
+  selectedAgencies: TypeaheadOption[] = [];
+  selectedSuppliers: TypeaheadOption[] = [];
 
   itemsPerPage = signal(ITEMS_PER_PAGE);
   totalItems = signal(0);
@@ -71,6 +80,10 @@ export class PassContract implements OnInit {
   protected readonly sortService = inject(SortService);
   protected readonly googleAnalytics = inject(GoogleAnalyticsService);
   protected modalService = inject(NgbModal);
+  private readonly catalogLookup = inject(CatalogLookupService);
+
+  readonly searchAgencies = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchAgencies(term);
+  readonly searchSuppliers = (term: string): Observable<TypeaheadOption[]> => this.catalogLookup.searchSuppliers(term);
 
   trackId = (item: IPassContract): number => this.passContractService.getPassContractIdentifier(item);
 
@@ -173,8 +186,19 @@ export class PassContract implements OnInit {
     const endDateToParam = params.get('endDate.lessThanOrEqual');
     this.endDateFrom = endDateFromParam && dayjs(endDateFromParam).isValid() ? dayjs(endDateFromParam) : null;
     this.endDateTo = endDateToParam && dayjs(endDateToParam).isValid() ? dayjs(endDateToParam) : null;
+    this.selectedAgencies = restoreTypeaheadSelections(params, 'agencyAcronym.in', this.selectedAgencies);
+    this.selectedSuppliers = restoreTypeaheadSelections(params, 'supplier.in', this.selectedSuppliers);
 
-    if (this.awardDateFrom || this.awardDateTo || this.startDateFrom || this.startDateTo || this.endDateFrom || this.endDateTo) {
+    if (
+      this.awardDateFrom ||
+      this.awardDateTo ||
+      this.startDateFrom ||
+      this.startDateTo ||
+      this.endDateFrom ||
+      this.endDateTo ||
+      this.selectedAgencies.length > 0 ||
+      this.selectedSuppliers.length > 0
+    ) {
       this.advancedSearchCollapsed = false;
     }
   }
@@ -224,6 +248,7 @@ export class PassContract implements OnInit {
         queryObject['endDate.lessThanOrEqual'] = this.endDateTo.format(DATE_FORMAT);
       }
     }
+    Object.assign(queryObject, this.catalogQueryParams());
     for (const filterOption of this.filters.filterOptions) {
       queryObject[filterOption.name] = filterOption.values;
     }
@@ -262,6 +287,7 @@ export class PassContract implements OnInit {
         queryParamsObj['endDate.lessThanOrEqual'] = this.endDateTo.format(DATE_FORMAT);
       }
     }
+    Object.assign(queryParamsObj, this.catalogQueryParams());
 
     if (filterOptions) {
       for (const filterOption of filterOptions) {
@@ -273,5 +299,18 @@ export class PassContract implements OnInit {
       relativeTo: this.activatedRoute,
       queryParams: queryParamsObj,
     });
+  }
+
+  private catalogQueryParams(): Record<string, string[]> {
+    const params: Record<string, string[]> = {};
+    const agencies = this.selectedAgencies.map(option => option.value);
+    const suppliers = this.selectedSuppliers.map(option => option.value);
+    if (agencies.length > 0) {
+      params['agencyAcronym.in'] = agencies;
+    }
+    if (suppliers.length > 0) {
+      params['supplier.in'] = suppliers;
+    }
+    return params;
   }
 }

@@ -40,9 +40,10 @@ export class GoogleAnalyticsService {
     }
 
     win.dataLayer = win.dataLayer ?? [];
-    // Official gtag snippet shape so the async loader can replay queued calls.
-    win.gtag = function gtag(...args: unknown[]) {
-      win.dataLayer!.push(args);
+    // gtag.js only executes [object Arguments]. A rest-parameter Array is ignored, so hits never send.
+    win.gtag = function gtag() {
+      // eslint-disable-next-line prefer-rest-params
+      win.dataLayer!.push(arguments);
     };
 
     win.gtag('js', new Date());

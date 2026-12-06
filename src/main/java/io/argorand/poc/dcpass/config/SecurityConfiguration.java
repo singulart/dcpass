@@ -79,6 +79,7 @@ public class SecurityConfiguration {
                     .requestMatchers(HttpMethod.GET, "/api/purchase-orders", "/api/purchase-orders/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/pass-payments", "/api/pass-payments/**").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/fy2026", "/api/fy2026/**").permitAll()
+                    .requestMatchers(HttpMethod.GET, "/api/agencies", "/api/suppliers").permitAll()
                     .requestMatchers("/sse", "/sse/", "/mcp/**").permitAll()
                     .requestMatchers("/.well-known/**").permitAll()
                     .requestMatchers("/api/**").authenticated()

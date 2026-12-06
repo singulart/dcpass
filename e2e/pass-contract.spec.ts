@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { selectTypeaheadOption, expectTypeaheadOption } from './helpers/advanced-search';
 import { loginViaUI, USERS } from './helpers/auth';
 import {
   CONTRACT_STRING_FIELDS,
@@ -127,6 +128,52 @@ test.describe('PASS Contracts', () => {
     await clickPassContractRowAction(page, marker.title, 'entityDetailsButton');
     await expect(page.getByTestId('passContractDetailsHeading')).toBeVisible();
     await expect(page.getByText(marker.title)).toBeVisible();
+  });
+
+  test('advanced search filters by agency name, acronym, or code', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/pass-contract');
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyName.slice(4), match.agencyAcronym);
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyAcronym, match.agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', match.agency.slice(2), match.agencyAcronym);
+
+    const listResponse = waitForPassContractsListResponse(page);
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page).toHaveURL(new RegExp(`agencyAcronym\\.in=${match.agencyAcronym}`));
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.title })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.title })).toHaveCount(0);
+  });
+
+  test('advanced search filters by multiple agencies', async ({ page }) => {
+    await page.goto('/pass-contract');
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[0].agencyAcronym, seeded[0].agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[1].agencyAcronym, seeded[1].agencyAcronym);
+
+    const listResponse = waitForPassContractsListResponse(page);
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[0].title })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[1].title })).toBeVisible();
+  });
+
+  test('advanced search filters by supplier', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/pass-contract');
+    await selectTypeaheadOption(page, 'supplierFilter', match.supplier.slice(4), match.supplier);
+
+    const listResponse = waitForPassContractsListResponse(page);
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    const supplierFilter = new URL(page.url()).searchParams.getAll('supplier.in');
+    expect(supplierFilter).toContain(match.supplier);
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.title })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.title })).toHaveCount(0);
   });
 
   test('advanced search validates inverted date ranges', async ({ page }) => {

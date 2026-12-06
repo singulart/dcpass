@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
+import { expectTypeaheadOption, selectTypeaheadOption, waitForEntityListResponse } from './helpers/advanced-search';
 import { loginViaUI, USERS } from './helpers/auth';
 import {
   createPurchaseOrdersViaApi,
@@ -129,6 +130,51 @@ test.describe('Purchase Orders', () => {
     await page.getByRole('link', { name: marker.poNumber }).click();
     await expect(page.getByTestId('purchaseOrderDetailsHeading')).toBeVisible();
     await expect(page.getByText(marker.poTitle)).toBeVisible();
+  });
+
+  test('advanced search filters by agency name, acronym, or code', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/purchase-order');
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyName.slice(4), match.agencyAcronym);
+    await expectTypeaheadOption(page, 'agencyFilter', match.agencyAcronym, match.agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', match.agencyCode, match.agencyAcronym);
+
+    const listResponse = waitForEntityListResponse(page, '/api/purchase-orders');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page).toHaveURL(new RegExp(`agencyAcronym\\.in=${match.agencyAcronym}`));
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.poTitle })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.poTitle })).toHaveCount(0);
+  });
+
+  test('advanced search filters by multiple agencies', async ({ page }) => {
+    await page.goto('/purchase-order');
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[0].agencyAcronym, seeded[0].agencyAcronym);
+    await selectTypeaheadOption(page, 'agencyFilter', seeded[1].agencyAcronym, seeded[1].agencyAcronym);
+
+    const listResponse = waitForEntityListResponse(page, '/api/purchase-orders');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[0].poTitle })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: seeded[1].poTitle })).toBeVisible();
+  });
+
+  test('advanced search filters by supplier', async ({ page }) => {
+    const match = seeded[0];
+    const other = seeded[1];
+    await page.goto('/purchase-order');
+    await selectTypeaheadOption(page, 'supplierFilter', match.supplier.slice(4), match.supplier);
+
+    const listResponse = waitForEntityListResponse(page, '/api/purchase-orders');
+    await page.getByTestId('searchButton').click();
+    await listResponse;
+
+    expect(new URL(page.url()).searchParams.getAll('supplier.in')).toContain(match.supplier);
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: match.poTitle })).toBeVisible();
+    await expect(page.locator('tr[data-cy="entityTable"]', { hasText: other.poTitle })).toHaveCount(0);
   });
 
   test('advanced search validates inverted ordered date ranges', async ({ page }) => {

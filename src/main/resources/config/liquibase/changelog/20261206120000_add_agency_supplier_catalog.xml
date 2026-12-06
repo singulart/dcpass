@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!--
+        Distinct agency and supplier catalogs for advanced-search type-ahead.
+        Refresh after contract, purchase order, or payment loads:
+          REFRESH MATERIALIZED VIEW CONCURRENTLY agency_catalog;
+          REFRESH MATERIALIZED VIEW CONCURRENTLY supplier_catalog;
+    -->
+    <changeSet id="20261206120000-1" author="dcpass" dbms="postgresql">
+        <sql>CREATE EXTENSION IF NOT EXISTS pg_trgm;</sql>
+    </changeSet>
+
+    <changeSet id="20261206120000-2" author="dcpass" dbms="postgresql">
+        <sql>
+            CREATE MATERIALIZED VIEW agency_catalog AS
+            SELECT
+                acronym,
+                max(name) AS name,
+                max(code) AS code,
+                string_agg(DISTINCT name, ' ') AS names,
+                string_agg(DISTINCT code, ' ') AS codes
+            FROM (
+                SELECT
+                    btrim(agency_acronym) AS acronym,
+                    nullif(btrim(agency_name), '') AS name,
+                    nullif(btrim(agency), '') AS code
+                FROM pass_contract
+                WHERE nullif(btrim(agency_acronym), '') IS NOT NULL
+                UNION ALL
+                SELECT
+                    btrim(agency_acronym),
+                    nullif(btrim(agency_name), ''),
+                    nullif(btrim(agencycode), '')
+                FROM purchase_order
+                WHERE nullif(btrim(agency_acronym), '') IS NOT NULL
+                UNION ALL
+                SELECT
+                    btrim(agency_acronym),
+                    nullif(btrim(agency_name), ''),
+                    nullif(btrim(agencycode), '')
+                FROM pass_payment
+                WHERE nullif(btrim(agency_acronym), '') IS NOT NULL
+            ) agencies
+            GROUP BY acronym;
+        </sql>
+        <sql>CREATE UNIQUE INDEX ux_agency_catalog_acronym ON agency_catalog (acronym);</sql>
+        <sql>CREATE INDEX idx_agency_catalog_acronym_trgm ON agency_catalog USING GIN (acronym gin_trgm_ops);</sql>
+        <sql>CREATE INDEX idx_agency_catalog_names_trgm ON agency_catalog USING GIN (names gin_trgm_ops);</sql>
+        <sql>CREATE INDEX idx_agency_catalog_codes_trgm ON agency_catalog USING GIN (codes gin_trgm_ops);</sql>
+        <rollback>DROP MATERIALIZED VIEW IF EXISTS agency_catalog;</rollback>
+    </changeSet>
+
+    <changeSet id="20261206120000-3" author="dcpass" dbms="postgresql">
+        <sql>
+            CREATE MATERIALIZED VIEW supplier_catalog AS
+            SELECT DISTINCT name
+            FROM (
+                SELECT nullif(btrim(supplier), '') AS name FROM pass_contract
+                UNION ALL
+                SELECT nullif(btrim(supplier), '') FROM purchase_order
+                UNION ALL
+                SELECT nullif(btrim(suppliername), '') FROM pass_payment
+            ) suppliers
+            WHERE name IS NOT NULL;
+        </sql>
+        <sql>CREATE UNIQUE INDEX ux_supplier_catalog_name ON supplier_catalog (name);</sql>
+        <sql>CREATE INDEX idx_supplier_catalog_name_trgm ON supplier_catalog USING GIN (name gin_trgm_ops);</sql>
+        <rollback>DROP MATERIALIZED VIEW IF EXISTS supplier_catalog;</rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -25,14 +25,18 @@ public class PassContractService {
 
     private final PassContractQueryService passContractQueryService;
 
+    private final CatalogRefreshService catalogRefreshService;
+
     public PassContractService(
         PassContractRepository passContractRepository,
         PassContractMapper passContractMapper,
-        PassContractQueryService passContractQueryService
+        PassContractQueryService passContractQueryService,
+        CatalogRefreshService catalogRefreshService
     ) {
         this.passContractRepository = passContractRepository;
         this.passContractMapper = passContractMapper;
         this.passContractQueryService = passContractQueryService;
+        this.catalogRefreshService = catalogRefreshService;
     }
 
     /**
@@ -45,6 +49,7 @@ public class PassContractService {
         LOG.debug("Request to save PassContract : {}", passContractDTO);
         PassContract passContract = passContractMapper.toEntity(passContractDTO);
         passContract = passContractRepository.save(passContract);
+        catalogRefreshService.requestRefresh();
         return passContractMapper.toDto(passContract);
     }
 
@@ -58,6 +63,7 @@ public class PassContractService {
         LOG.debug("Request to update PassContract : {}", passContractDTO);
         PassContract passContract = passContractMapper.toEntity(passContractDTO);
         passContract = passContractRepository.save(passContract);
+        catalogRefreshService.requestRefresh();
         return passContractMapper.toDto(passContract);
     }
 
@@ -81,5 +87,6 @@ public class PassContractService {
     public void delete(Long id) {
         LOG.debug("Request to delete PassContract : {}", id);
         passContractRepository.deleteById(id);
+        catalogRefreshService.requestRefresh();
     }
 }
